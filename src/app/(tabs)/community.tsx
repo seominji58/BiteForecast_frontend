@@ -5,6 +5,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { usePlaces, usePostPages, useSpecies } from '@/api/queries';
 import type { PostCategory } from '@/api/types';
 import { AppIcon } from '@/components/app-icon';
+import { CommunityStarter } from '@/components/community-starter';
 import { Dropdown, type DropdownOption } from '@/components/dropdown';
 import { PostCard } from '@/components/post-card';
 import { Button } from '@/components/form';
@@ -17,6 +18,7 @@ import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { CATEGORY } from '@/lib/community';
+import { FEW_POSTS } from '@/lib/community-starter';
 import { sidoOf } from '@/lib/place';
 
 type Sort = 'popular' | 'latest';
@@ -43,6 +45,7 @@ const CAT_TABS: { value: CatFilter; label: string }[] = [
  * 커뮤니티 (2026-11-17 레퍼런스): [카테고리 탭] → [지역·어종 필터 ▾ · 최신순 ▾] → 글 카드 → 글쓰기(둥근 버튼).
  * 처음에는 전체 글(관심 어종·지역을 자동으로 걸지 않는다). 필터를 고르면 그 조건만, 초기화로 전체.
  * 빈 화면을 구분: 글이 아예 없음 / 필터 결과 없음 / 인기글 없음 — 가짜 글은 만들지 않는다.
+ * 글이 적으면(5개 미만) 위에 「공유 안 한 내 기록」·「오늘 바다 소식」(2026-11-30).
  * 다른 화면에서 ?category=tip 으로 카테고리를 정해 들어올 수 있다.
  */
 export default function CommunityScreen() {
@@ -82,7 +85,10 @@ export default function CommunityScreen() {
   }, [species.data]);
   const filtered = sido !== 'all' || speciesCode !== 'all';
   const filterText = filtered
-    ? [sido !== 'all' ? sido : null, speciesCode !== 'all' ? (speciesOptions.find((o) => o.value === speciesCode)?.label ?? speciesCode) : null]
+    ? [
+        sido !== 'all' ? sido : null,
+        speciesCode !== 'all' ? (speciesOptions.find((o) => o.value === speciesCode)?.label ?? speciesCode) : null,
+      ]
         .filter(Boolean)
         .join(' · ')
     : '지역·어종 전체';
@@ -140,12 +146,24 @@ export default function CommunityScreen() {
             accessibilityRole="button"
             accessibilityLabel={`정렬: ${sort === 'latest' ? '최신순' : '인기순'}, 바꾸기`}
             onPress={() => setSheet('sort')}
-            style={({ pressed }) => [styles.filterBtn, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, pressed && styles.pressed]}>
+            style={({ pressed }) => [
+              styles.filterBtn,
+              { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+              pressed && styles.pressed,
+            ]}>
             <ThemedText type="smallBold">{sort === 'latest' ? '최신순' : '인기순'}</ThemedText>
             <UiIcon name="down" size={14} color={theme.textSecondary} />
           </Pressable>
         </View>
 
+        {/* 글이 적을 때(출시 초기): 공유 안 한 내 기록 · 오늘 바다 소식(공식 자료). 필터·인기순·다른 분류에서는 숨김 */}
+        {posts.isSuccess &&
+        !filtered &&
+        sort === 'latest' &&
+        (category == null || category === 'catch') &&
+        posts.data!.length < FEW_POSTS ? (
+          <CommunityStarter />
+        ) : null}
         {posts.isPending && <Loading />}
         {posts.isError && <ErrorView message={posts.error.message} onRetry={() => posts.refetch()} />}
         {posts.isSuccess &&
@@ -283,7 +301,16 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: 'row', borderWidth: 1, borderRadius: 14, padding: 4, gap: 2 },
   tab: { flex: 1, minHeight: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  filterBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, minHeight: 38, maxWidth: 220 },
+  filterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    minHeight: 38,
+    maxWidth: 220,
+  },
   reset: { minHeight: 38, justifyContent: 'center' },
   empty: { alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 16, paddingVertical: 28, paddingHorizontal: 16 },
   emptyArt: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
