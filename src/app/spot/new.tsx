@@ -1,12 +1,13 @@
 /**
  * 내 포인트 추가·고치기 (2026-11-23).
- * 추가: 지도를 움직여 가운데 핀을 자리에 맞추고 이름·메모 → 저장. 「현재 위치로」는 지도만 옮긴다 (저장은 누를 때만).
+ * 추가: 지도를 움직여 가운데 핀을 자리에 맞추고 이름·메모 → 저장.
+ * 「현재 위치로」 버튼은 없앴다 (2026-11-30): 현재 위치 좌표가 그대로 서버에 저장될 수 있어 원스토어 「위치정보 미전송」과 어긋난다.
  * 고치기(?id): 이름·메모만 바꾼다 (자리는 그대로).
  * 저장한 좌표는 계정에 저장되고 본인만 본다 (개인정보 처리방침 「내 낚시터」).
  */
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useMySpots, useSaveSpot } from '@/api/queries';
 import { Field, Button, TextField } from '@/components/form';
@@ -17,7 +18,6 @@ import { ThemedView } from '@/components/themed-view';
 import { UiIcon } from '@/components/ui-icon';
 import { Brand, Layout } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { getCurrentCoords } from '@/lib/location';
 
 const KOREA: MapRegion = { latitude: 35.9, longitude: 127.8, latitudeDelta: 5.5, longitudeDelta: 5.5 };
 
@@ -32,20 +32,11 @@ export default function SpotNewScreen() {
   const [center, setCenter] = useState<MapRegion>(KOREA);
   const [name, setName] = useState<string | null>(null);
   const [memo, setMemo] = useState<string | null>(null);
-  const [locating, setLocating] = useState(false);
 
   const nameV = name ?? editing?.name ?? '';
   const memoV = memo ?? editing?.memo ?? '';
   // 너무 멀리서 찍으면 자리가 부정확하다 → 어느 정도 확대해야 저장
   const zoomedIn = editing != null || center.latitudeDelta <= 0.5;
-
-  const locate = async () => {
-    setLocating(true);
-    const r = await getCurrentCoords();
-    setLocating(false);
-    if ('error' in r) return Alert.alert('현재 위치', r.error);
-    mapRef.current?.moveTo({ latitude: r.coords.lat, longitude: r.coords.lon, latitudeDelta: 0.02, longitudeDelta: 0.02 }, 400);
-  };
 
   const submit = () => {
     if (!nameV.trim()) return Alert.alert('이름', '포인트 이름을 적어 주세요.');
@@ -69,15 +60,6 @@ export default function SpotNewScreen() {
             <View pointerEvents="none" style={styles.pinWrap}>
               <UiIcon name="pin" size={40} color={Brand.orange} />
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="현재 위치로 지도 옮기기"
-              onPress={locate}
-              disabled={locating}
-              style={[styles.gps, { backgroundColor: theme.background, borderColor: theme.border }]}>
-              <UiIcon name="navigate" size={18} />
-              <ThemedText type="smallBold">{locating ? '찾는 중…' : '현재 위치로'}</ThemedText>
-            </Pressable>
             {!zoomedIn ? (
               <View style={[styles.hint, { backgroundColor: theme.background }]} pointerEvents="none">
                 <ThemedText type="small">지도를 확대해 핀을 정확한 자리에 맞춰 주세요</ThemedText>
@@ -118,18 +100,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingBottom: 36,
-  },
-  gps: {
-    position: 'absolute',
-    right: 12,
-    bottom: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    height: 40,
   },
   hint: { position: 'absolute', left: 12, top: 12, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   form: { padding: Layout.screenPadding, gap: 12 },
