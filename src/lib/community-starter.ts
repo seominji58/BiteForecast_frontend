@@ -40,7 +40,13 @@ export function starterLines(
   if (bans.length) {
     out.push({
       kind: 'ban',
-      text: bans.map((b) => (b.kind === 'ended' ? `${b.name} 금어기 풀림` : `${b.days}일 뒤 ${b.name} 금어기 시작`)).join(' · '),
+      text: bans
+        .map((b) =>
+          b.kind === 'ended'
+            ? `${b.name} 금어기 풀림`
+            : `${b.days <= 0 ? '오늘' : b.days === 1 ? '내일' : `${b.days}일 뒤`} ${b.name} 금어기 시작`,
+        )
+        .join(' · '),
     });
   }
   return out;
