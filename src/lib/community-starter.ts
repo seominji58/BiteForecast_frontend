@@ -5,7 +5,7 @@
 import type { FishingIndexDay, FishingRules } from '@/api/types';
 
 import { speciesRanking } from './briefing.ts';
-import { banNews } from './sea-news.ts';
+import { banNews, inDaysText } from './sea-news.ts';
 
 /** 글이 이만큼보다 적으면 소식 카드를 같이 보여 준다 */
 export const FEW_POSTS = 5;
@@ -40,13 +40,7 @@ export function starterLines(
   if (bans.length) {
     out.push({
       kind: 'ban',
-      text: bans
-        .map((b) =>
-          b.kind === 'ended'
-            ? `${b.name} 금어기 풀림`
-            : `${b.days <= 0 ? '오늘' : b.days === 1 ? '내일' : `${b.days}일 뒤`} ${b.name} 금어기 시작`,
-        )
-        .join(' · '),
+      text: bans.map((b) => (b.kind === 'ended' ? `${b.name} 금어기 풀림` : `${inDaysText(b.days)} ${b.name} 금어기 시작`)).join(' · '),
     });
   }
   return out;

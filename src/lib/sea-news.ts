@@ -40,6 +40,11 @@ const addDays = (isoDay: string, n: number) => {
 
 export type BanNews = { name: string; kind: 'ended' | 'soon'; days: number };
 
+/** 「오늘」 · 「내일」 · 「3일 뒤」 */
+export function inDaysText(days: number): string {
+  return days <= 0 ? '오늘' : days === 1 ? '내일' : `${days}일 뒤`;
+}
+
 /** 최근 n일 안에 끝난 금어기(오늘은 풀린 것) · 앞으로 n일 안에 시작하는 금어기 */
 export function banNews(rules: FishingRules | undefined, today: string, n = 14): BanNews[] {
   if (!rules) return [];

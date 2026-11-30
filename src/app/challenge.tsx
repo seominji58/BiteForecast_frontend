@@ -51,6 +51,8 @@ function useStatusColor() {
   return (s: ChallengeStatus) => (s === '조건부' || s === '검증 완료' ? theme.tint : s === '보류' ? theme.warning : theme.textSecondary);
 }
 
+// 시즌 2 공개 때 탭에 다시 연결한다 (지금은 출시 빌드에서 숨김)
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function Season2Preview() {
   const theme = useTheme();
   const [sea, setSea] = useState<ChallengeSea>('동해');
@@ -121,19 +123,19 @@ function Season2Preview() {
 }
 
 export default function ChallengeScreen() {
-  const [tab, setTab] = useState<'s1' | 'boat' | 's2'>('s1');
+  // 「준비 중」(시즌 2 미리보기) 탭은 출시 빌드에서 숨김 — 미완성 기능 노출로 스토어 심사 반려 방지 (2026-11-30)
+  const [tab, setTab] = useState<'s1' | 'boat'>('s1');
   return (
     <StackScreen>
       <SegmentTabs
         tabs={[
           { value: 's1', label: '낚시공원' },
           { value: 'boat', label: '배낚시 항구' },
-          { value: 's2', label: '준비 중' },
         ]}
         value={tab}
         onChange={setTab}
       />
-      {tab === 's1' ? <Season1 /> : tab === 'boat' ? <SeasonPorts /> : <Season2Preview />}
+      {tab === 's1' ? <Season1 /> : <SeasonPorts />}
     </StackScreen>
   );
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { CatchSeasons, FishingRules } from '../api/types.ts';
-import { banNews, inSeason } from './sea-news.ts';
+import { banNews, inDaysText, inSeason } from './sea-news.ts';
 
 const sea = (peak: number[], m: Record<string, number>) => ({ share: m, peak, tons_per_year: 100 });
 const catches = {
@@ -47,4 +47,8 @@ test('banNews: 최근 끝난 금어기와 곧 시작하는 금어기', () => {
     { name: '주꾸미', kind: 'ended', days: 2 },
     { name: '대구', kind: 'soon', days: 8 },
   ]);
+});
+
+test('며칠 뒤 문구: 오늘·내일·N일 뒤', () => {
+  assert.deepEqual([0, 1, 3].map(inDaysText), ['오늘', '내일', '3일 뒤']);
 });

@@ -11,7 +11,7 @@ import { SpeciesImage } from '@/components/species';
 import { ThemedText } from '@/components/themed-text';
 import { Brand } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { banNews, inSeason } from '@/lib/sea-news';
+import { banNews, inDaysText, inSeason } from '@/lib/sea-news';
 import { speciesByCode, type SpeciesItem } from '@/lib/species';
 import { AppIcon } from '@/components/app-icon';
 
@@ -30,7 +30,7 @@ export function SeaNews({ today, region, onOpen }: { today: string | undefined; 
   const fish = inSeason(catches.data, month, sea, (c) => !!speciesByCode(c));
   const bans = banNews(rules.data, today).slice(0, 2);
   if (!fish.length && !bans.length) return null;
-  const banText = bans.map((b) => (b.kind === 'ended' ? `${b.name} 금어기 풀림` : `${b.days}일 뒤 ${b.name} 금어기`)).join(' · ');
+  const banText = bans.map((b) => (b.kind === 'ended' ? `${b.name} 금어기 풀림` : `${inDaysText(b.days)} ${b.name} 금어기`)).join(' · ');
   const pages = Math.max(1, Math.ceil(fish.length / PER));
   const p = Math.min(page, pages - 1); // 지역이 바뀌어 어종 수가 줄면 마지막 쪽으로
   const shown = fish.slice(p * PER, p * PER + PER);
