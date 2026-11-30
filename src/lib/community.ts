@@ -58,3 +58,36 @@ export function titleError(title: string): string | null {
   if (Array.from(t).length < 2 && !isEmojiOnly(t)) return '제목은 2자 이상 입력해 주세요 (이모티콘은 하나만 있어도 돼요).';
   return null;
 }
+
+/**
+ * 기록 공유 글의 제목·내용 초안 (2026-11-30, 조황 공유를 쉽게).
+ * 위치를 「낚시터」로 공개할 때만 낚시터 이름을 넣는다 (지역만·숨김이면 이름을 쓰지 않는다).
+ * 메모·채비는 넣지 않는다 (메모는 나만 보는 글, 채비는 따로 보여 주기 선택).
+ */
+export function shareDraft(
+  j: {
+    place_name: string;
+    fished_at: string;
+    species_name: string | null;
+    species_etc: string | null;
+    count: number | null;
+    max_length_cm: number | null;
+  },
+  visibility: 'place' | 'region' | 'hidden',
+): { title: string; body: string } {
+  // 지수 지점 이름 끝의 「(2km)」 같은 거리 표시는 글에서 뺀다
+  const where = visibility === 'place' ? j.place_name.replace(/\s*\(\d+(\.\d+)?km\)$/, '') : null;
+  const name = (j.species_name ?? j.species_etc)?.replace(/\(.*\)/, '').trim() || null;
+  const when = shortDate(j.fished_at);
+  if (j.count === 0) {
+    return {
+      title: [where, name, '오늘은 입질이 없었어요'].filter(Boolean).join(' '),
+      body: `${when} ${where ? `${where}에서 ` : ''}${name ? `${name} 노렸는데 ` : ''}입질이 없었어요.`,
+    };
+  }
+  const line = catchLine({ species_name: name, count: j.count, max_length_cm: j.max_length_cm });
+  return {
+    title: [where, line.replace(' · ', ' ') || '오늘 조황'].filter(Boolean).join(' '),
+    body: `${when} ${where ? `${where}에서 ` : ''}${line ? `${line} 잡았어요.` : '낚시 다녀왔어요.'}`,
+  };
+}

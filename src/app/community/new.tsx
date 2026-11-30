@@ -15,7 +15,7 @@ import { AuthGate } from '@/components/login-required';
 import { Card, ErrorView, Loading, StackScreen } from '@/components/screen';
 import { NO_SPECIES, SpeciesField, type SpeciesValue } from '@/components/species-field';
 import { ThemedText } from '@/components/themed-text';
-import { titleError, CATEGORY } from '@/lib/community';
+import { shareDraft, titleError, CATEGORY } from '@/lib/community';
 import { formatDateTime } from '@/lib/format';
 
 const CATEGORY_OPTIONS = (Object.keys(CATEGORY) as PostCategory[]).map((k) => ({
@@ -43,14 +43,30 @@ function NewPostScreenInner() {
   const [regionId, setRegionId] = useState<number | null>(null);
   const [showTackle, setShowTackle] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // 기록 공유: 제목·내용을 기록으로 미리 채운다 (2026-11-30). 직접 고치기 전까지는 위치 공개 범위에 맞춰 다시 쓴다
+  const [edited, setEdited] = useState(false);
+  const draft = sharing && journal.data && !edited ? shareDraft(journal.data, visibility) : null;
+  const titleV = draft?.title ?? title;
+  const bodyV = draft?.body ?? body;
+  // 처음 고칠 때 초안의 나머지 칸도 그대로 이어받는다
+  const editTitle = (v: string) => {
+    if (draft) setBody(draft.body);
+    setEdited(true);
+    setTitle(v);
+  };
+  const editBody = (v: string) => {
+    if (draft) setTitle(draft.title);
+    setEdited(true);
+    setBody(v);
+  };
 
   // 자유게시판: 낚시 말고도 아무 이야기 — 장소·어종·위치 공개 칸을 숨기고 위치는 숨김으로 보낸다
   const free = !sharing && category === 'free';
 
   const submit = () => {
-    const tErr = titleError(title);
+    const tErr = titleError(titleV);
     if (tErr) return setError(tErr);
-    if (!body.trim()) return setError('내용을 입력해 주세요.');
+    if (!bodyV.trim()) return setError('내용을 입력해 주세요.');
     if (photos.uploading) return setError('사진을 올리는 중이에요. 잠시 후 다시 눌러 주세요.');
     if (photos.failed) return setError('올리지 못한 사진이 있어요. 눌러서 다시 시도하거나 ✕로 빼 주세요.');
     setError(null);
@@ -58,8 +74,8 @@ function NewPostScreenInner() {
       sharing
         ? {
             category: 'catch',
-            title: title.trim(),
-            body: body.trim(),
+            title: titleV.trim(),
+            body: bodyV.trim(),
             place_id: null,
             species_code: null,
             species_etc: null,
@@ -70,8 +86,8 @@ function NewPostScreenInner() {
           }
         : {
             category,
-            title: title.trim(),
-            body: body.trim(),
+            title: titleV.trim(),
+            body: bodyV.trim(),
             place_id: free ? null : placeId,
             region_id: !free && placeId == null && visibility === 'region' ? regionId : null,
             location_visibility: free ? 'hidden' : visibility,
@@ -115,17 +131,23 @@ function NewPostScreenInner() {
 
         <Field label="제목" required>
           <TextField
-            value={title}
-            onChangeText={setTitle}
+            value={titleV}
+            onChangeText={editTitle}
             maxLength={60}
             placeholder={free ? '예: 다들 주말 잘 보내셨어요?' : '예: 동명항 우럭 입질 시작'}
           />
         </Field>
 
+        {sharing && !edited ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            기록으로 제목·내용을 채웠어요. 그대로 올려도 되고, 입질 시간·물때·채비 이야기를 덧붙이면 더 좋아요.
+          </ThemedText>
+        ) : null}
+
         <Field label="내용" required>
           <TextField
-            value={body}
-            onChangeText={setBody}
+            value={bodyV}
+            onChangeText={editBody}
             multiline
             maxLength={2000}
             placeholder={free ? '낚시 말고도 아무 이야기나 괜찮아요.' : '조황, 채비, 질문 등을 자유롭게 적어주세요.'}
