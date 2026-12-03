@@ -20,7 +20,7 @@ export type Place = {
   location_suspect?: boolean;
   /** 좌표 품질 (가장 최근 검증 기록). 없으면 판단 안 됨 */
   coord?: CoordQuality | null;
-  /** 낚시터가 알린 대상 어종 원문 (전국낚시터정보표준데이터, 예: 「우럭+참돔+농어 등」). 조황 아님 */
+  /** 낚시터가 알린 대상 어종 원문 (행정안전부_낚시터정보, 예: 「우럭+참돔+농어 등」). 조황 아님 */
   info_species?: string | null;
   /** 주소 칸이 없는 곳의 좌표 근처 주소 (카카오 좌표→주소). region 이면 동·리 이름만 → 「근처」로 표시 */
   near_address?: string | null;
